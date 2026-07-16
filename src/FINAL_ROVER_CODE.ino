@@ -1,3 +1,20 @@
+/**
+ * @file FINAL_ROVER_CODE.ino
+ * @brief Main control firmware for the ASME IAM3D R.O.V.E.R.
+ * 
+ * This code manages the mobility and manipulation systems of the rover.
+ * It interfaces with two separate FlySky receivers via the IBus protocol,
+ * processes the signals, and controls multiple DC motors (via L298N and TB6612FNG drivers) 
+ * and a servo for the bucket mechanism.
+ * 
+ * Key Features:
+ * - Dual IBus receiver support (Separated Mobility and Arm control)
+ * - Emergency Kill Switch & Signal Loss Detection
+ * - Automated position tracking (dead reckoning based on motor speeds)
+ * - Remote calibration and position reset functions
+ * - Full system telemetry and debug output over serial
+ */
+
 #include <IBusBM.h>
 #include <Servo.h>
 

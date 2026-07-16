@@ -1,50 +1,79 @@
-# Arduino Mega Rover (Dual-Arm & FPV)
+# ASME IAM3D R.O.V.E.R. (Remote Operations Vehicle for the Excavation of Resources)
 
-This is a custom-built rover project I designed using an Arduino Mega. It features a differential drive base, a robotic arm with 5 degrees of freedom, and a full FPV telemetry system.
+**Team Mavericks** | Netaji Subhas University of Technology (NSUT)
 
-The project is split into two main control systems: one for driving the wheels and one for operating the arm, both controlled simultaneously via two separate FlySky transmitters.
+This repository contains the design, documentation, and source files for an extraterrestrial excavator rover designed for the **ASME EFx IAM3D Competition**. The rover is engineered to explore subsurface areas, navigate uneven sandy terrain, and retrieve partially hidden objects.
 
 ![Final Rover Model](images/FINAL_ROVER.jpeg)
 
-## Hardware Setup
+## Overview
 
-### The Base (Drive System)
-* **Motors:** 4x Johnson Geared Motors (12V DC, 500 RPM, Grade B).
-* **Drivers:** 2x L298N Motor Drivers (controlling the 4 wheels).
-* **Power:** Powered directly from the 12V rail of a PDB-XT60.
+The rover features a modular four-track drive system with dynamic suspension, a multi-link articulated excavation arm, and a dedicated lifting mechanism. Built primarily using Fused Deposition Modeling (FDM) with **ABS Fusion+** filament, the design emphasizes manufacturability (DFMA), additive manufacturing (DFAM), and robust field performance.
+
+The project is split into separate control systems for mobility and manipulation, both operated via FPV (First Person View) to simulate real remote-operation missions.
+
+## Hardware & Mechanics
+
+### The Base (Mobility & Suspension)
+* **Configuration:** 4 independent tracked drive units with articulated flippers for obstacle traversal.
+* **Motors:** 4x Johnson Geared Motors (12V DC, 100 RPM, Grade B).
+* **Suspension:** Dynamic suspension-integrated tracks to prevent high-centering and maintain traction.
+* **Drivers:** L298N Dual Motor Drivers for robust track control (Skid-steer configuration).
 
 ![Rover Base](images/rover_base.jpeg)
 
-### The Arm (Manipulation)
-* **Actuators:** 5x N20 Motors with 100mm threaded shafts (Linear Actuators, 12V 1000 RPM).
-* **Lift:** 1x N20 Motor.
-* **Gripper:** Servo motor (PWM controlled via Arduino).
-* **Drivers:** 3x TB6612FNG Dual Motor Drivers.
-    * *Note: I used TB6612FNGs here instead of L298Ns to save space and reduce heat for the smaller arm motors.*
+### The Excavator Arm & Lift
+* **Excavation Arm:** Multi-link boom, dipper, and bucket with a rotating base.
+* **Actuators:** 
+  * 3x N20 Threaded DC Motors (6V, 1000 RPM, 100mm lead screw) for boom and dipper.
+  * 1x N20 Threaded DC Motor (6V, 1000 RPM, 55mm lead screw) for the lift mechanism.
+* **Gripper/Thumb:** TowerPro SG90 Servo motor for controlled material handling.
+* **Drivers:** 3x TB6612FNG Dual Motor Drivers (Compact and efficient for N20 motors).
+
 ![Arm base](images/arm_base.jpeg)
 
 ### Electronics & FPV
-* **Microcontroller:** Arduino Mega (Handles all PWM logic and motor mixing).
-* **RC Control:** 2x FS-IA10B Receivers paired with FlySky Transmitters.
-* **Camera:** Foxeer Predator 5 connected to a Zeus HGLRC Nano VTX.
-* **Video Receiver:** Skydroid 5.8GHz receiver with Lollipop antennas (RHCP) on both ends for better signal clarity.
-* **Power:** 3S LiPo Battery (12.6V) connected to a PDB-XT60.
+* **Microcontroller:** Arduino Mega 2560 R3 (Handles PWM logic, motor mixing, and sensor input).
+* **RC Control:** FlySky FS-i6X 2.4GHz Transmitter with FS-iA10B Receiver (AFHDS 2A protocol).
+* **Vision System:** RunCam/Foxeer Analog FPV Camera with HGLRC Zeus 5.8GHz VTX and a 5.8GHz OTG Receiver.
+* **Power:** 4S LiPo Battery (14.8V, 2200mAh 40C) connected to a PDB-XT60 (5V/12V BEC).
+* **Safety:** Integrated physical Kill Switch to immediately cut power in emergencies.
 
 ![Rover Electronics](images/rover_electronics.jpeg)
 
-## Wiring & Noise Reduction
-One of the main challenges with this build was electrical noise from the DC motors interfering with the receiver signals.
-* **Power Distribution:** The PDB-XT60 splits power: 12V to the drivers and 5V to the camera/transmitters.
-* **Filtering:** I added capacitors across the motor driver terminals to smooth out voltage spikes and ensure the Arduino and receivers get a clean signal.
+## Design and Fabrication
 
-![Wirings](images/ROVER_WIRINGS.jpeg)
-
-![Schematic](images/ROVER_KICAD_SCHEMATIC.png)
-## Fabrication
-All mechanical parts (chassis, arm linkages, mounts) were 3D printed using **ABS filament** in the university mechanical lab. ABS was chosen over PLA for its higher heat resistance and durability.
-
+The mechanical parts (chassis, arm linkages, tracks) were designed in SolidWorks/Fusion360 and 3D printed using **ABS Fusion+** to provide high impact resistance, thermal stability, and low warping. Key design principles included:
+* **DFMA (Design for Manufacture and Assembly):** Modular sub-assemblies, standardized fasteners (M3/M4), and clevis-type pin joints for rapid disassembly.
+* **DFAM (Design for Additive Manufacturing):** Grid infill (40% for chassis, 60% for bucket), support-minimization, and anisotropic strength optimization by printing parts flat.
 
 ![Model](images/ROVER_FINAL_MODEL.jpeg)
 
+## Wiring & Power Distribution
+
+To combat electrical noise from the DC motors interfering with receiver signals:
+* **Power Distribution:** The PDB-XT60 splits power securely, ensuring the 12V rails feed the drivers and the 5V BEC powers the microcontroller and VTX.
+
+
+![Wirings](images/ROVER_WIRINGS.jpeg)
+![Schematic](images/ROVER_KICAD_SCHEMATIC.png)
+
+## Software & Control Logic
+
+The main control firmware is written in C++ for the Arduino Mega 2560 and is located in the [`src/FINAL_ROVER_CODE.ino`](src/FINAL_ROVER_CODE.ino) file. 
+
+**Key Software Features:**
+* **Dual Receiver Integration:** Parses multi-channel i-BUS data simultaneously from two separate receivers (Mobility vs. Arm control).
+* **Fail-safes:** Implements signal loss detection and an emergency kill switch routine to instantly halt all motors.
+* **Dead Reckoning & Calibration:** Tracks approximate arm position using speed-over-time integration, enabling a return-to-zero calibration function.
+* **PWM Motor Mixing:** Maps raw RC pulse signals into smooth, constrained PWM values for the L298N and TB6612FNG drivers.
+
+## Project Scale and Final Build
+
+The rover was a massive collaborative team effort, designed from scratch, manufactured, and successfully tested for real-world deployment. The image below demonstrates the final scale of the completed physical prototype.
+
+
+![Scale of the completed rover](images/Rover%20Testing.jpeg)
+
 ---
-*Project by Aaryan Rathore*
+*Developed by Team Mavericks (ASME NSUT)*
